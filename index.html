@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exit Room: Terme vereinfachen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+:root{
+  --bg:#14213d; --bg2:#1d2d50; --card:#ffffff; --ink:#1b2333; --muted:#5b6475;
+  --accent:#f4a261; --accent2:#e76f51; --ok:#2a9d8f; --bad:#d62839; --blue:#3a6ea5;
+  --gold:#ffd166; --line:#dfe3ea;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Nunito',system-ui,sans-serif;background:radial-gradient(circle at 20% 0%,#24365f 0%,var(--bg) 60%);color:var(--ink);min-height:100vh;-webkit-text-size-adjust:100%}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer}
+.hidden{display:none!important}
+.katex{font-size:1.12em}
+
+/* Kopfzeile */
+header{position:sticky;top:0;z-index:20;background:rgba(20,33,61,.96);backdrop-filter:blur(6px);color:#fff;padding:10px 16px 8px;border-bottom:1px solid #2d4372}
+.hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+.htitle{font-weight:800;font-size:1.05rem;flex:1;min-width:180px}
+.htitle small{display:block;font-weight:600;color:#aab6d3;font-size:.8rem}
+.pill{background:#2d4372;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.9rem;white-space:nowrap}
+.pill.warn{background:var(--accent2)}
+.prog{max-width:1100px;margin:8px auto 0;display:flex;gap:6px}
+.prog span{flex:1;height:9px;border-radius:6px;background:#33476f;position:relative}
+.prog span.done{background:var(--ok)}
+.prog span.cur{background:var(--gold)}
+
+main{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
+
+/* Start / Ende */
+.hero{background:var(--card);border-radius:20px;padding:26px 24px;box-shadow:0 10px 30px rgba(0,0,0,.25);margin-top:10px}
+.hero h1{margin:0 0 6px;font-size:1.9rem}
+.hero p{font-size:1.08rem;line-height:1.5;margin:.5em 0}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:16px 0}
+.rules div{background:#f3f6fb;border-radius:12px;padding:12px 14px;font-size:.98rem;line-height:1.4}
+.rules b{display:block;margin-bottom:2px}
+.roommap{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.roommap span{background:#eef1f7;border-radius:10px;padding:6px 10px;font-weight:700;font-size:.92rem}
+label.tn{display:block;font-weight:700;margin:14px 0 6px}
+input.text{font-family:inherit;font-size:18px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);min-height:48px;width:min(420px,100%)}
+.bigbtn{background:var(--accent2);color:#fff;border:none;border-radius:14px;font-size:1.15rem;font-weight:800;padding:14px 26px;min-height:52px;margin-top:14px}
+.ghost{background:#eef1f7;color:var(--ink);border:none;border-radius:12px;font-weight:700;padding:10px 16px;min-height:44px;margin:14px 0 0 8px}
+
+/* Raum */
+.roomhead{display:flex;align-items:center;gap:14px;color:#fff;margin:6px 0 12px}
+.roomhead .ico{font-size:2.4rem}
+.roomhead h2{margin:0;font-size:1.5rem}
+.roomhead p{margin:2px 0 0;color:#c8d2ea;font-size:1rem}
+.story{background:#22345c;color:#e7ecf8;border-radius:14px;padding:12px 16px;margin-bottom:12px;line-height:1.45;font-size:1rem}
+.story b{color:var(--gold)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tbtn{background:#2d4372;color:#fff;border:none;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700;font-size:.98rem}
+.tipbox{background:#fff8e6;border-left:6px solid var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:12px;line-height:1.5}
+.tipbox h4{margin:0 0 4px}
+
+.tasks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:860px){.tasks{grid-template-columns:1fr}}
+.task{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,.18);position:relative}
+.task.wrong{box-shadow:0 0 0 3px var(--bad),0 4px 14px rgba(0,0,0,.18)}
+.task.sel{box-shadow:0 0 0 3px var(--gold),0 4px 14px rgba(0,0,0,.18)}
+.tlabel{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--bg);color:#fff;font-weight:800;margin-right:8px;flex:none}
+.tq{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:1.1rem;min-height:40px}
+.hbtn{position:absolute;top:10px;right:10px;background:#f3f6fb;border:none;border-radius:10px;min-height:40px;min-width:44px;font-size:1.1rem}
+.hint{margin-top:8px;background:#fff8e6;border-radius:10px;padding:8px 12px;font-size:.97rem;line-height:1.45}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f3f6fb;border:2px solid transparent;border-radius:12px;padding:8px 12px;min-height:52px;font-size:1.02rem;text-align:left;color:var(--ink)}
+.opt .dg{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border-radius:9px;background:var(--bg);color:var(--gold);font-weight:800;font-size:1.1rem}
+.opt.on{border-color:var(--blue);background:#e3edf9}
+@media (hover:hover){.opt:hover{border-color:#b9c7dd}.tbtn:hover{background:#3a5488}}
+
+/* Fehlersuche */
+.lines{display:flex;flex-direction:column;gap:8px}
+.line{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 14px;min-height:58px;border:3px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.18);text-align:left;font-size:1.08rem;color:var(--ink);width:100%}
+.line .no{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--bg);color:var(--gold);font-weight:800;flex:none}
+.line .mk{margin-left:auto;font-size:1.5rem;width:36px;text-align:center;flex:none}
+.line.on{border-color:var(--bad);background:#fdecee}
+
+/* Zuordnen */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+@media (max-width:860px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:#fff;border:2px solid transparent;border-radius:12px;padding:10px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);color:var(--ink)}
+.card .dg{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:30px;border-radius:8px;background:var(--bg);color:var(--gold);font-weight:800}
+.card.used{opacity:.55}
+.card .katex{font-size:1.25em}
+.mtask{cursor:pointer}
+.mtask .slotv{margin-left:auto;font-weight:800;color:var(--blue);font-size:1.05rem}
+
+/* Schloss */
+.lock{position:sticky;bottom:0;z-index:15;margin-top:16px;background:linear-gradient(180deg,#2b3f68,#1f2f52);border-radius:18px 18px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.35);color:#fff}
+.lockrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.lockico{font-size:2rem}
+.slots{display:flex;gap:8px}
+.slot{width:54px;height:62px;border-radius:12px;background:#0f1a31;border:3px solid #49618f;color:var(--gold);font-size:1.9rem;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0}
+.slot small{font-size:.65rem;color:#9fb0d3;font-weight:700;margin-top:3px}
+.slot.act{border-color:var(--gold)}
+.slot.bad{border-color:var(--bad);background:#3a1420}
+.slot.good{border-color:var(--ok)}
+.keypad{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.key{width:48px;height:48px;border-radius:12px;border:none;background:#3b5283;color:#fff;font-size:1.3rem;font-weight:800}
+.key.del{width:60px}
+.check{background:var(--accent2);color:#fff;border:none;border-radius:14px;font-weight:800;font-size:1.1rem;padding:0 22px;height:56px}
+.msg{text-align:center;margin-top:8px;font-weight:700;min-height:1.3em;font-size:1rem}
+.msg.bad{color:#ffb3bd}.msg.ok{color:#a8f0d1}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* Raum geöffnet */
+.open{background:var(--card);border-radius:20px;padding:24px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.open .big{font-size:3.4rem}
+.letter{display:inline-flex;align-items:center;justify-content:center;width:64px;height:72px;border-radius:14px;background:var(--bg);color:var(--gold);font-size:2.4rem;font-weight:800;margin:6px}
+.word{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin:10px 0}
+.word span{display:inline-flex;align-items:center;justify-content:center;width:46px;height:54px;border-radius:10px;background:#eef1f7;font-size:1.7rem;font-weight:800;color:var(--bg)}
+.word span.got{background:var(--bg);color:var(--gold)}
+.wslot{display:inline-flex;align-items:center;justify-content:center;width:50px;height:58px;border-radius:10px;border:3px dashed #b9c7dd;background:#f7f9fc;font-size:1.8rem;font-weight:800;color:var(--bg);font-family:inherit;padding:0}
+.wslot.filled{border:3px solid var(--bg);background:var(--bg);color:var(--gold)}
+.wtile{width:56px;height:62px;border-radius:12px;border:none;background:#c1121f;color:#fff;font-size:1.9rem;font-weight:800;box-shadow:0 4px 0 #7d0b14}
+.wtile.usedt{opacity:.2;box-shadow:none}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.stats div{background:#f3f6fb;border-radius:12px;padding:10px 16px;font-weight:700}
+.stats b{display:block;font-size:1.5rem;color:var(--bg)}
+.heft{background:#fff3d6;border:3px solid var(--accent);border-radius:14px;padding:12px 16px;margin:14px auto 0;max-width:640px;font-size:1.02rem;line-height:1.45}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="htitle">🔐 Exit Room: Terme vereinfachen<small id="hsub">Entkommt aus dem Labor von Professorin Klammer!</small></div>
+    <span class="pill" id="pTeam" title="Team">👥 –</span>
+    <span class="pill" id="pHints">💡 0</span>
+    <span class="pill" id="pTime">⏱ 40:00</span>
+  </div>
+  <div class="prog" id="prog"></div>
+</header>
+<main id="main"></main>
+
+<script>
+/* ===================== Daten ===================== */
+const WORD = "GESCHENK";
+/* Buchstaben je Raum (absichtlich durcheinander, der letzte Raum liefert zwei) */
+const LETTERS = [["N"],["E"],["H"],["G"],["S"],["K"],["C","E"]];
+const POOL = LETTERS.flat();
+const ROOMS = [
+ { name:"Sortierraum", icon:"🧺", sub:"Gleichartige Terme zusammenfassen und Produkte vereinfachen",
+   story:"Die Tür ist mit einem Zahlenschloss gesichert. Vereinfacht jeden Term im Heft. Unter jeder Lösung steht eine <b>Ziffer</b>. Die Ziffern von a) bis d) ergeben den Code.",
+   tip:"Nur <b>gleichartige</b> Terme (gleiche Variablen mit gleichen Exponenten) darf man addieren. Beim Multiplizieren erst die Zahlen, dann die Variablen: <span class='k'>x\\cdot x=x^2</span>. Gerade Anzahl Minuszeichen → plus.",
+   type:"mc",
+   tasks:[
+    {q:"5x+3y-2x+4y", opts:[["10xy",9],["3x+7y",4],["7x+7y",2],["3x+y",6]], ans:4,
+     hint:"Sortiere: <span class='k'>5x-2x</span> und <span class='k'>3y+4y</span>. <span class='k'>x</span> und <span class='k'>y</span> sind nicht gleichartig."},
+    {q:"4a^2+3a-a^2-5a", opts:[["3a^2+2a",1],["4a^2-2a",8],["3a^2-2a",7],["5a^2-2a",3]], ans:7,
+     hint:"<span class='k'>-a^2</span> bedeutet <span class='k'>-1a^2</span>. Rechne <span class='k'>4a^2-1a^2</span> und <span class='k'>3a-5a</span> getrennt."},
+    {q:"2x\\cdot 4x\\cdot(-3)", opts:[["24x^2",5],["-24x",8],["-24x^2",1],["-9x^2",0]], ans:1,
+     hint:"Zahlen: <span class='k'>2\\cdot4\\cdot(-3)</span>. Variablen: <span class='k'>x\\cdot x</span>. Ein Minuszeichen → Ergebnis negativ."},
+    {q:"xy+3yx-2xy", opts:[["2x^2y^2",9],["4xy",2],["6xy",3],["2xy",5]], ans:5,
+     hint:"<span class='k'>yx=xy</span>, also sind alle drei Terme gleichartig: <span class='k'>1xy+3xy-2xy</span>."}
+   ]},
+ { name:"Potenzkammer", icon:"⚡", sub:"Rechnen mit Potenzen",
+   story:"An der Wand leuchten vier Gleichungen mit Lücken. Die Zahl, die jeweils in die <b>Lücke</b> gehört, ist eine Ziffer des Codes. Tippt im Schloss auf ein Feld und gebt die Ziffer ein.",
+   tip:"<span class='k'>x^m\\cdot x^n=x^{m+n}</span> (Exponenten addieren) &nbsp;·&nbsp; <span class='k'>(x^m)^n=x^{m\\cdot n}</span> &nbsp;·&nbsp; <span class='k'>(2b)^3=2b\\cdot2b\\cdot2b</span>. Beim <b>Addieren</b> bleibt der Exponent gleich: <span class='k'>2x^3+3x^3=5x^3</span>.",
+   type:"gap",
+   tasks:[
+    {q:"x^3\\cdot x^4=x^{@}", ans:7, hint:"<span class='k'>x^3\\cdot x^4=x\\cdot x\\cdot x\\cdot x\\cdot x\\cdot x\\cdot x</span>. Zähle die Faktoren."},
+    {q:"(a^2)^3=a^{@}", ans:6, hint:"<span class='k'>(a^2)^3=a^2\\cdot a^2\\cdot a^2</span>. Jetzt Exponenten addieren."},
+    {q:"(2b)^3=@\\,b^3", ans:8, hint:"<span class='k'>(2b)^3=2b\\cdot2b\\cdot2b=2\\cdot2\\cdot2\\cdot b\\cdot b\\cdot b</span>. Die 2 wird auch hoch 3 genommen!"},
+    {q:"4x^3-x^3+2x^3=@\\,x^3", ans:5, hint:"Gleichartige Terme: nur die Zahlen davor rechnen, <span class='k'>4-1+2</span>. Der Exponent bleibt 3."}
+   ]},
+ { name:"Klammerkeller", icon:"🕯️", sub:"Plusklammern und Minusklammern auflösen",
+   story:"Professorin Klammer hat hier acht Umformungen an die Wand geschrieben. Genau <b>vier davon sind falsch</b>! Tippt die falschen Umformungen an. Ihre Nummern (der Größe nach) ergeben den Code.",
+   tip:"<b>Plusklammer:</b> Klammer weglassen, alle Vorzeichen bleiben. <b>Minusklammer:</b> Klammer weglassen und <b>jedes</b> Vorzeichen in der Klammer umdrehen: <span class='k'>-(3x-2)=-3x+2</span>. Danach zusammenfassen.",
+   type:"errors", need:4,
+   lines:[
+    {q:"7+(2x-3)=2x+4", ok:true},
+    {q:"5a-(3a+4)=2a+4", ok:false},
+    {q:"-(x-y)=-x+y", ok:true},
+    {q:"9-(-2b+5)=2b+4", ok:true},
+    {q:"3x-(x-6)+2=2x-4", ok:false},
+    {q:"4y+(-y+3)-(2y-1)=y+4", ok:true},
+    {q:"-(2a+b)-(a-3b)=-3a-4b", ok:false},
+    {q:"6-(x^2-2x)=6-x^2-2x", ok:false}
+   ]},
+ { name:"Multiplikationsmaschine", icon:"⚙️", sub:"Ausmultiplizieren und Summen multiplizieren",
+   story:"Die Maschine spuckt acht Ergebniskarten aus, aber nur vier passen zu den Termen A bis D. Tippt zuerst einen Term an und dann die passende Karte. Die Ziffern der Karten in der Reihenfolge A, B, C, D ergeben den Code.",
+   tip:"<b>Faktor mal Summe:</b> Jeden Summanden mit dem Faktor multiplizieren: <span class='k'>-2(x-3)=-2x+6</span>. <b>Summe mal Summe:</b> jeder mit jedem: <span class='k'>(x+2)(x-5)=x^2-5x+2x-10</span>. Danach zusammenfassen.",
+   type:"match",
+   tasks:[
+    {q:"-3(2x-5)", ans:0, hint:"<span class='k'>-3\\cdot2x</span> und <span class='k'>-3\\cdot(-5)</span>. Minus mal minus ergibt plus!"},
+    {q:"2a(a+4)-a^2", ans:2, hint:"Erst <span class='k'>2a\\cdot a</span> und <span class='k'>2a\\cdot4</span>, dann <span class='k'>-a^2</span> abziehen."},
+    {q:"(x+4)(x-3)", ans:4, hint:"Vier Produkte: <span class='k'>x\\cdot x,\\ x\\cdot(-3),\\ 4\\cdot x,\\ 4\\cdot(-3)</span>. Dann <span class='k'>-3x+4x</span> zusammenfassen."},
+    {q:"(2y-1)(y+5)", ans:6, hint:"<span class='k'>2y\\cdot y,\\ 2y\\cdot5,\\ (-1)\\cdot y,\\ (-1)\\cdot5</span>. Dann <span class='k'>10y-y</span>."}
+   ],
+   cards:[["-6x+15",3],["-6x-15",7],["a^2+8a",1],["3a^2+8a",9],["x^2+x-12",6],["x^2-12",2],["2y^2+9y-5",4],["2y^2+11y-5",8]],
+   order:[5,2,7,0,3,6,1,4]},
+ { name:"Binomi-Bibliothek", icon:"📚", sub:"Die drei binomischen Formeln",
+   story:"In der Bibliothek stehen vier Bücher mit binomischen Formeln. Nur je ein Ergebnis stimmt. Die <b>Ziffern</b> der richtigen Ergebnisse von a) bis d) öffnen die Geheimtür.",
+   tip:"<span class='k'>(a+b)^2=a^2+2ab+b^2</span><br><span class='k'>(a-b)^2=a^2-2ab+b^2</span><br><span class='k'>(a+b)(a-b)=a^2-b^2</span><br>Erst <i>a</i> und <i>b</i> bestimmen, das Mittelglied <span class='k'>2ab</span> nicht vergessen!",
+   type:"mc",
+   tasks:[
+    {q:"(x+6)^2", opts:[["x^2+36",2],["x^2+12x+36",8],["x^2+6x+36",5],["x^2+12x+12",0]], ans:8,
+     hint:"1. binomische Formel mit <span class='k'>a=x,\\ b=6</span>: <span class='k'>x^2+2\\cdot x\\cdot6+6^2</span>."},
+    {q:"(3a-2)^2", opts:[["9a^2-4",6],["3a^2-12a+4",1],["9a^2+12a+4",7],["9a^2-12a+4",3]], ans:3,
+     hint:"2. binomische Formel mit <span class='k'>a=3a,\\ b=2</span>: <span class='k'>(3a)^2-2\\cdot3a\\cdot2+2^2</span>. Achtung: <span class='k'>(3a)^2=9a^2</span>."},
+    {q:"(5+y)(5-y)", opts:[["25+y^2",4],["25-10y+y^2",2],["25-y^2",9],["y^2-25",6]], ans:9,
+     hint:"3. binomische Formel: <span class='k'>a^2-b^2</span> mit <span class='k'>a=5,\\ b=y</span>. Was steht vorne, was hinten?"},
+    {q:"(2x+3)^2-(2x-3)^2", opts:[["0",1],["18",3],["24x",6],["8x^2+18",7]], ans:6,
+     hint:"Beide Quadrate ausrechnen: <span class='k'>4x^2+12x+9</span> und <span class='k'>4x^2-12x+9</span>. Das zweite steht in einer <b>Minusklammer</b>!"}
+   ]},
+ { name:"Faktor-Fabrik", icon:"🏭", sub:"Faktorisieren: Ausklammern und binomische Formeln rückwärts",
+   story:"Hier wird alles wieder in Produkte verwandelt. Welche Zahl gehört jeweils in die <b>Lücke</b>? Die vier Zahlen ergeben den Code.",
+   tip:"<b>Ausklammern:</b> Was steckt in jedem Summanden? <span class='k'>6x^2+9x=3x(2x+3)</span>. <b>Binomische Formeln rückwärts:</b> <span class='k'>x^2-10x+25=(x-5)^2</span> und <span class='k'>a^2-b^2=(a+b)(a-b)</span>. Probe: wieder ausmultiplizieren!",
+   type:"gap",
+   tasks:[
+    {q:"12x^2+18x=@\\,x\\,(2x+3)", ans:6, hint:"Probe rückwärts: Womit muss man <span class='k'>2x</span> multiplizieren, damit <span class='k'>12x^2</span> herauskommt?"},
+    {q:"8ab-4b=4b\\,(@\\,a-1)", ans:2, hint:"<span class='k'>4b\\cdot\\,?\\,a=8ab</span>. Welche Zahl fehlt?"},
+    {q:"x^2-14x+49=(x-@)^2", ans:7, hint:"2. binomische Formel: <span class='k'>b^2=49</span> und <span class='k'>2\\cdot x\\cdot b=14x</span>."},
+    {q:"25a^2-9=(5a+3)(5a-@)", ans:3, hint:"3. binomische Formel: <span class='k'>(a+b)(a-b)</span>. In beiden Klammern stehen dieselben Zahlen."}
+   ]},
+ { name:"Tresorraum", icon:"🏦", sub:"Finale: alles auf einmal",
+   story:"Der letzte Tresor! Vereinfacht den Term so weit wie möglich. Ihr erhaltet einen Term der Form <span class='k'>\\square\\,x^2+\\square\\,x+\\square</span>. Der Code: <b>Zahl vor x², Zahl vor x, Zahlglied</b> hintereinander. Beispiel: <span class='k'>3x^2+5x+14</span> ergibt den Code 3 5 1 4.",
+   tip:"Reihenfolge: 1. Binomische Formel ausrechnen, 2. Summe mal Summe, 3. Faktor mal Summe, 4. Minusklammern auflösen, 5. gleichartige Terme zusammenfassen. Setzt Zwischenergebnisse <b>in Klammern</b>, wenn ein Minus davor steht!",
+   type:"final",
+   tasks:[
+    {q:"T=(2x+3)^2-(x-1)(x+4)-2(x^2-4)", hint:"Zwischenergebnisse: <span class='k'>(2x+3)^2=4x^2+12x+9</span>, <span class='k'>(x-1)(x+4)=x^2+3x-4</span>, <span class='k'>-2(x^2-4)=-2x^2+8</span>. Jetzt die Minusklammer um das zweite Ergebnis beachten! Steht vor <span class='k'>x^2</span> keine Zahl, ist es eine 1."}
+   ],
+   code:[1,9,2,1], slotLabels:["x²","x","Zahl","Zahl"]}
+];
+/* Code je Raum */
+ROOMS.forEach(r=>{
+  if(r.type==="mc"||r.type==="gap") r.code=r.tasks.map(t=>t.ans);
+  if(r.type==="errors") r.code=r.lines.map((l,i)=>l.ok?null:i+1).filter(v=>v!==null);
+  if(r.type==="match") r.code=r.tasks.map(t=>r.cards[t.ans][1]);
+});
+const LABELS=["a","b","c","d"], MLABELS=["A","B","C","D"];
+const TOTAL_MIN=40;
+
+/* ===================== Zustand ===================== */
+const KEY="exitroom_terme_v2";
+let S=load()||fresh();
+if(!S.arr)S.arr=[];
+function fresh(){return {started:false,team:"",room:0,opened:false,sort:false,arr:[],wordFails:0,sortMsg:null,start:null,end:null,hints:0,fails:0,
+  rs:ROOMS.map(r=>({slots:Array(r.code.length).fill(null),sel:Array(r.type==="errors"?r.lines.length:r.code.length).fill(null),hintOpen:[],tipOpen:false,act:0,mtask:0}))};}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.rs&&s.rs.length===ROOMS.length?s:null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ===================== Hilfsfunktionen ===================== */
+function tex(s,disp){try{return katex.renderToString(s,{throwOnError:false,displayMode:!!disp})}catch(e){return s}}
+function kfix(html){return html.replace(/<span class='k'>(.*?)<\/span>/g,(m,t)=>tex(t.replace(/&nbsp;/g,' ')))}
+function el(h){const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild}
+const $=s=>document.querySelector(s);
+function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;return String(m).padStart(2,'0')+":"+String(s).padStart(2,'0')}
+
+/* ===================== Kopfzeile ===================== */
+function header(){
+  $('#pTeam').textContent="👥 "+(S.team||"–");
+  $('#pHints').textContent="💡 "+S.hints;
+  const p=$('#prog');p.innerHTML="";
+  ROOMS.forEach((r,i)=>{const s=document.createElement('span');
+    if(S.end||i<S.room||(i===S.room&&S.opened))s.className="done";else if(S.started&&i===S.room)s.className="cur";p.appendChild(s)});
+  $('#hsub').textContent=S.started&&!S.end?`Raum ${S.room+1} von ${ROOMS.length}: ${ROOMS[S.room].name}`:"Entkommt aus dem Labor von Professorin Klammer!";
+}
+setInterval(()=>{
+  const t=$('#pTime');
+  if(!S.started){t.textContent="⏱ "+TOTAL_MIN+":00";return}
+  const el_=(S.end||Date.now())-S.start, left=TOTAL_MIN*60000-el_;
+  if(checkTimeout())return;
+  if(S.locked){t.textContent="⏱ 00:00";t.classList.add('warn');return}
+  if(left>=0){t.textContent="⏱ "+fmt(left);t.classList.toggle('warn',left<5*60000)}
+  else{t.textContent="⏱ +"+fmt(-left);t.classList.add('warn')}
+},500);
+
+/* Zeitsperre: nach TOTAL_MIN Minuten ist das Labor für immer verschlossen */
+function checkTimeout(){
+  if(S.started&&!S.end&&!S.locked&&Date.now()-S.start>=TOTAL_MIN*60000){S.locked=true;save();render();window.scrollTo(0,0);return true}
+  return false;
+}
+function solvedRooms(){return S.end||S.sort?ROOMS.length:S.room+(S.opened?1:0)}
+
+/* ===================== Render ===================== */
+function render(){
+  header();
+  const m=$('#main');m.innerHTML="";
+  if(!S.started) return renderStart(m);
+  if(S.end) return renderEnd(m);
+  if(S.locked) return renderLocked(m);
+  if(S.sort) return renderSort(m);
+  if(S.opened) return renderOpened(m);
+  renderRoom(m);
+}
+
+function renderStart(m){
+  m.appendChild(el(`<div class="hero">
+    <h1>🔐 Gefangen im Term-Labor!</h1>
+    <p>Professorin Klammer hat euch in ihrem Labor eingeschlossen. Sieben Räume liegen zwischen euch und dem Ausgang. Jede Tür hat ein Zahlenschloss, und den Code findet ihr nur, wenn ihr die Terme richtig vereinfacht.</p>
+    <div class="roommap">${ROOMS.map((r,i)=>`<span>${r.icon} ${i+1}. ${r.name}</span>`).join("")}</div>
+    <div class="rules">
+      <div><b>✏️ Im Heft rechnen</b>Schreibt eure Rechenwege mit. Raten bringt euch nicht weiter!</div>
+      <div><b>🔢 Code eingeben</b>Tippt ins Schloss unten und drückt „Öffnen“. Ein falscher Code zeigt euch, welche Ziffer nicht stimmt.</div>
+      <div><b>💡 Tipps</b>Wenn ihr feststeckt, gibt es Tipps. Sie werden aber gezählt.</div>
+      <div><b>⏱ ${TOTAL_MIN} Minuten</b>Schafft ihr es rechtzeitig hinaus? In jedem Raum findet ihr Buchstaben. Ganz am Ende müsst ihr sie zu einem <b>weihnachtlichen Lösungswort</b> ordnen.</div>
+    </div>
+    <label class="tn" for="team">Euer Teamname</label>
+    <input class="text" id="team" maxlength="30" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. Die Binomis" value="${(S.team||"").replace(/"/g,'&quot;')}">
+    <div><button class="bigbtn" id="go">Los geht's! 🚪</button></div>
+  </div>`));
+  $('#go').onclick=startGame;
+  $('#team').addEventListener('keydown',e=>{if(e.key==="Enter"&&!(e.ctrlKey||e.metaKey))startGame()});
+}
+function startGame(){
+  const t=$('#team');S.team=(t&&t.value.trim())||"Team ohne Namen";
+  S.started=true;S.start=Date.now();save();render();window.scrollTo(0,0);
+}
+
+function renderRoom(m){
+  const r=ROOMS[S.room], st=S.rs[S.room];
+  m.appendChild(el(`<div class="roomhead"><div class="ico">${r.icon}</div><div><h2>Raum ${S.room+1}: ${r.name}</h2><p>${r.sub}</p></div></div>`));
+  m.appendChild(el(`<div class="story">${kfix(r.story)}</div>`));
+  const tb=el(`<div class="toolbar"><button class="tbtn" id="tipb">💡 ${st.tipOpen?"Regel ausblenden":"Regel anzeigen"}</button></div>`);
+  m.appendChild(tb);
+  $('#tipb').onclick=()=>{if(!st.tipOpen&&!st.tipUsed){S.hints++;st.tipUsed=true}st.tipOpen=!st.tipOpen;save();render()};
+  if(st.tipOpen) m.appendChild(el(`<div class="tipbox"><h4>💡 Regel</h4>${kfix(r.tip)}</div>`));
+
+  if(r.type==="mc") renderMC(m,r,st);
+  if(r.type==="gap"||r.type==="final") renderGap(m,r,st);
+  if(r.type==="errors") renderErrors(m,r,st);
+  if(r.type==="match") renderMatch(m,r,st);
+  renderLock(m,r,st);
+}
+
+function hintBtn(st,i){return `<button class="hbtn" data-h="${i}" aria-label="Tipp">${st.hintOpen.includes(i)?"✖":"💡"}</button>`}
+function hintHtml(r,st,i){return st.hintOpen.includes(i)?`<div class="hint">${kfix(r.tasks[i].hint)}</div>`:""}
+function wireHints(m,st){m.querySelectorAll('.hbtn').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.h;
+  if(st.hintOpen.includes(i))st.hintOpen=st.hintOpen.filter(x=>x!==i);else{st.hintOpen.push(i);st.hintsUsed=st.hintsUsed||[];if(!st.hintsUsed.includes(i)){st.hintsUsed.push(i);S.hints++}}
+  save();render()})}
+
+function renderMC(m,r,st){
+  const g=el(`<div class="tasks"></div>`);
+  r.tasks.forEach((t,i)=>{
+    const c=el(`<div class="task ${st.wrong&&st.wrong.includes(i)?'wrong':''}">
+      ${hintBtn(st,i)}
+      <div class="tq"><span class="tlabel">${LABELS[i]}</span>${tex(t.q)}<span style="margin-left:4px">${tex("=\\ ?")}</span></div>
+      <div class="opts">${t.opts.map(o=>`<button class="opt ${st.sel[i]===o[1]?'on':''}" data-i="${i}" data-d="${o[1]}"><span>${tex(o[0])}</span><span class="dg">${o[1]}</span></button>`).join("")}</div>
+      ${hintHtml(r,st,i)}</div>`);
+    g.appendChild(c);
+  });
+  m.appendChild(g);
+  g.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,d=+b.dataset.d;st.sel[i]=d;st.slots[i]=d;st.act=Math.min(i+1,st.slots.length-1);clearWrong(st,i);save();render()});
+  wireHints(g,st);
+}
+
+function renderGap(m,r,st){
+  const g=el(`<div class="tasks" ${r.type==="final"?'style="grid-template-columns:1fr"':''}></div>`);
+  r.tasks.forEach((t,i)=>{
+    let q=t.q;
+    if(r.type==="gap"){const v=st.slots[i];q=q.replace("@",v===null?"\\boxed{\\phantom{0}}":"\\boxed{\\color{#3a6ea5}{"+v+"}}");}
+    const c=el(`<div class="task ${st.wrong&&st.wrong.includes(i)?'wrong':''}" ${r.type==="gap"?`data-slot="${i}"`:''}>
+      ${hintBtn(st,i)}
+      <div class="tq">${r.type==="gap"?`<span class="tlabel">${LABELS[i]}</span>`:''}<span style="${r.type==='final'?'font-size:1.25rem;padding:10px 0':''}">${tex(q)}</span></div>
+      ${hintHtml(r,st,i)}</div>`);
+    if(r.type==="gap"){c.style.cursor="pointer";c.onclick=()=>{st.act=i;save();render()}}
+    g.appendChild(c);
+  });
+  m.appendChild(g);
+  wireHints(g,st);
+}
+
+function renderErrors(m,r,st){
+  const g=el(`<div class="lines"></div>`);
+  r.lines.forEach((l,i)=>{
+    const on=!!st.sel[i];
+    const b=el(`<button class="line ${on?'on':''}" data-i="${i}"><span class="no">${i+1}</span><span>${tex(l.q)}</span><span class="mk">${on?'❌':''}</span></button>`);
+    b.onclick=()=>{st.sel[i]=!st.sel[i];syncErrors(r,st);st.wrongMsg=null;save();render()};
+    g.appendChild(b);
+  });
+  m.appendChild(g);
+  const n=st.sel.filter(Boolean).length;
+  m.appendChild(el(`<div class="story" style="margin-top:10px">Markiert: <b>${n}</b> von ${r.need} falschen Umformungen. ${n>r.need?'⚠️ Das sind zu viele!':''} Tipp: Rechnet jede Umformung im Heft selbst nach.</div>`));
+}
+function syncErrors(r,st){const nums=st.sel.map((v,i)=>v?i+1:null).filter(v=>v!==null);st.slots=Array(r.need).fill(null).map((_,k)=>nums[k]===undefined?null:nums[k]);}
+
+function renderMatch(m,r,st){
+  const g=el(`<div class="tasks"></div>`);
+  r.tasks.forEach((t,i)=>{
+    const v=st.slots[i];
+    const c=el(`<div class="task mtask ${st.mtask===i?'sel':''} ${st.wrong&&st.wrong.includes(i)?'wrong':''}">
+      ${hintBtn(st,i)}
+      <div class="tq"><span class="tlabel">${MLABELS[i]}</span>${tex(t.q)}<span style="margin-left:4px">${tex("=")}</span>
+      <span class="slotv" style="margin-right:46px">${st.sel[i]!==null?tex(r.cards[st.sel[i]][0])+" → "+v:"Karte wählen"}</span></div>
+      ${hintHtml(r,st,i)}</div>`);
+    c.onclick=()=>{st.mtask=i;save();render()};
+    g.appendChild(c);
+  });
+  m.appendChild(g);
+  wireHints(g,st);
+  m.appendChild(el(`<div class="story" style="margin:12px 0 0">Gewählt: <b>${MLABELS[st.mtask]}</b>. Tippt jetzt die passende Ergebniskarte an.</div>`));
+  const cs=el(`<div class="cards"></div>`);
+  r.order.forEach(ci=>{
+    const cd=r.cards[ci], used=st.sel.includes(ci);
+    const b=el(`<button class="card ${used?'used':''}"><span>${tex(cd[0])}</span><span class="dg">${cd[1]}</span></button>`);
+    b.onclick=()=>{const i=st.mtask;const prev=st.sel.indexOf(ci);if(prev>-1&&prev!==i){st.sel[prev]=null;st.slots[prev]=null}
+      st.sel[i]=ci;st.slots[i]=cd[1];clearWrong(st,i);const nx=st.sel.findIndex(v=>v===null);st.mtask=nx>-1?nx:i;st.act=st.mtask;save();render()};
+    cs.appendChild(b);
+  });
+  m.appendChild(cs);
+}
+
+function clearWrong(st,i){if(st.wrong)st.wrong=st.wrong.filter(x=>x!==i)}
+
+function renderLock(m,r,st){
+  const labels=r.slotLabels||(r.type==="errors"?r.code.map(()=>"Nr."):r.type==="match"?MLABELS:LABELS);
+  const typed=r.type==="gap"||r.type==="final";
+  const lk=el(`<div class="lock" id="lock">
+    <div class="lockrow">
+      <span class="lockico">🔒</span>
+      <div class="slots">${st.slots.map((v,i)=>`<button class="slot ${typed&&st.act===i?'act':''} ${st.badSlots&&st.badSlots.includes(i)?'bad':''}" data-s="${i}">${v===null?'·':v}<small>${labels[i]}</small></button>`).join("")}</div>
+      <button class="check" id="chk">Öffnen</button>
+    </div>
+    ${typed?`<div class="keypad">${[1,2,3,4,5,6,7,8,9,0].map(d=>`<button class="key" data-k="${d}">${d}</button>`).join("")}<button class="key del" data-k="del">⌫</button></div>`:''}
+    <div class="msg ${st.msgType||''}" id="msg">${st.msg||(typed?'Tippt auf ein Feld und gebt die Ziffer ein.':r.type==="errors"?'Die Nummern der markierten Umformungen erscheinen automatisch im Schloss.':'Die Ziffern eurer Auswahl erscheinen automatisch im Schloss.')}</div>
+  </div>`);
+  m.appendChild(lk);
+  lk.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{if(typed){st.act=+b.dataset.s;save();render()}});
+  lk.querySelectorAll('.key').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k;
+    if(k==="del"){if(st.slots[st.act]===null&&st.act>0)st.act--;st.slots[st.act]=null}
+    else{st.slots[st.act]=+k;if(st.badSlots)st.badSlots=st.badSlots.filter(x=>x!==st.act);if(r.type==="gap")clearWrong(st,st.act);st.act=Math.min(st.act+1,st.slots.length-1)}
+    st.msg=null;save();render()});
+  $('#chk').onclick=()=>tryOpen();
+}
+
+function tryOpen(){
+  const r=ROOMS[S.room], st=S.rs[S.room];
+  if(st.slots.some(v=>v===null)){st.msg="Das Schloss braucht "+r.code.length+" Ziffern.";st.msgType="bad";save();render();shake();return}
+  const bad=[];r.code.forEach((c,i)=>{if(st.slots[i]!==c)bad.push(i)});
+  if(bad.length===0){st.msg=null;st.wrong=[];st.badSlots=[];S.opened=true;save();render();boom(.5);return}
+  S.fails++;st.fails=(st.fails||0)+1;
+  st.badSlots=bad;
+  if(r.type==="errors"){
+    const marked=st.sel.map((v,i)=>v?i:null).filter(v=>v!==null);
+    const right=marked.filter(i=>!r.lines[i].ok).length;
+    st.msg=`Falsch! ${right} von euren ${marked.length} Markierungen ${right===1?'ist':'sind'} wirklich fehlerhaft. Rechnet noch einmal nach.`;
+    st.badSlots=[];
+  } else if(r.type==="final"){
+    const parts=[];if(bad.includes(0))parts.push("die Zahl vor x²");if(bad.includes(1))parts.push("die Zahl vor x");if(bad.includes(2)||bad.includes(3))parts.push("das Zahlglied");
+    st.msg="Falsch! Überprüft "+parts.join(", ")+". Tipp: Achtet auf die Minusklammern.";
+  } else {
+    const L=r.type==="match"?MLABELS:LABELS;
+    st.wrong=bad;
+    st.msg=`Falsch! ${bad.length===1?'Die Ziffer bei':'Die Ziffern bei'} ${bad.map(i=>L[i]+(r.type==="match"?'':')')).join(", ")} ${bad.length===1?'stimmt':'stimmen'} nicht. Rechnet ${bad.length===1?'diese Aufgabe':'diese Aufgaben'} noch einmal nach.`;
+  }
+  st.msgType="bad";save();render();shake();
+}
+function shake(){const l=$('#lock');if(l){l.classList.remove('shake');void l.offsetWidth;l.classList.add('shake')}}
+
+function renderOpened(m){
+  const r=ROOMS[S.room], last=S.room===ROOMS.length-1;
+  m.appendChild(el(`<div class="open">
+    <div class="big">🔓</div>
+    <h2 style="margin:6px 0">${last?'Der Tresor ist offen!':'Die Tür springt auf!'}</h2>
+    <p style="font-size:1.05rem">Ihr habt den ${r.name} geknackt. Hinter der Tür ${LETTERS[S.room].length>1?'liegen '+LETTERS[S.room].length+' Buchstaben':'liegt ein Buchstabe'}:</p>
+    <div>${LETTERS[S.room].map(c=>`<span class="letter">${c}</span>`).join("")}</div>
+    <p style="margin:14px 0 2px;font-weight:700">🎄 Eure gesammelten Buchstaben:</p>
+    <div class="word">${LETTERS.slice(0,S.room+1).flat().map(c=>`<span class="got">${c}</span>`).join("")}</div>
+    <button class="bigbtn" id="nx">${last?'Zum Ausgang 🎁':'Weiter in Raum '+(S.room+2)+' 🚪'}</button>
+  </div>`));
+  $('#nx').onclick=next;
+}
+function next(){
+  if(S.room===ROOMS.length-1){S.sort=true;S.arr=[];save();render();window.scrollTo(0,0);return}
+  S.room++;S.opened=false;save();render();window.scrollTo(0,0);
+}
+
+function renderSort(m){
+  const full=S.arr.length===POOL.length;
+  m.appendChild(el(`<div class="open">
+    <div class="big">🎄🔐🎄</div>
+    <h2 style="margin:6px 0">Die Ausgangstür</h2>
+    <p style="font-size:1.05rem">Die letzte Tür öffnet sich nur mit dem <b>weihnachtlichen Lösungswort</b>. Bringt eure Buchstaben in die richtige Reihenfolge! Tippt die Buchstaben nacheinander an. Ein Tipp auf einen Buchstaben im Wort legt ihn zurück.</p>
+    <div class="word" id="answer">${POOL.map((_,k)=>S.arr[k]!==undefined?`<button class="wslot filled" data-k="${k}">${POOL[S.arr[k]]}</button>`:`<span class="wslot"></span>`).join("")}</div>
+    <div class="word" id="pool" style="margin-top:18px">${POOL.map((c,i)=>`<button class="wtile ${S.arr.includes(i)?'usedt':''}" data-i="${i}" ${S.arr.includes(i)?'disabled':''}>${c}</button>`).join("")}</div>
+    <div class="msg ${S.sortMsg?'bad':''}" id="smsg" style="color:${S.sortMsg?'#d62839':'inherit'}">${S.sortMsg||''}</div>
+    <button class="bigbtn" id="wchk" ${full?'':'disabled style="opacity:.45"'}>Tür öffnen 🚪</button>
+    <button class="ghost" id="wclr">Alles zurücklegen</button>
+  </div>`));
+  m.querySelectorAll('.wtile').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(!S.arr.includes(i)&&S.arr.length<POOL.length){S.arr.push(i);S.sortMsg=null;save();render()}});
+  m.querySelectorAll('.wslot.filled').forEach(b=>b.onclick=()=>{S.arr.splice(+b.dataset.k,1);S.sortMsg=null;save();render()});
+  $('#wclr').onclick=()=>{S.arr=[];S.sortMsg=null;save();render()};
+  $('#wchk').onclick=checkWord;
+}
+function checkWord(){
+  if(S.arr.length!==POOL.length)return;
+  const w=S.arr.map(i=>POOL[i]).join("");
+  if(w===WORD){S.end=Date.now();S.sortMsg=null;save();render();boom(1);setTimeout(()=>boom(1),700);window.scrollTo(0,0);return}
+  S.wordFails++;S.fails++;
+  S.sortMsg=S.wordFails>=3?"Noch nicht! Tipp: Es liegt an Heiligabend unter dem Weihnachtsbaum. Der erste Buchstabe ist ein G.":S.wordFails>=2?"Noch nicht! Tipp: Es liegt an Heiligabend unter dem Weihnachtsbaum.":"Die Tür bleibt zu. Versucht eine andere Reihenfolge!";
+  save();render();const a=$('#answer');if(a){a.classList.add('shake')}
+}
+
+function renderEnd(m){
+  const ms=S.end-S.start, intime=ms<=TOTAL_MIN*60000;
+  m.appendChild(el(`<div class="open">
+    <div class="big">🏆</div>
+    <h1 style="margin:4px 0">Geschafft, ${S.team}!</h1>
+    <p style="font-size:1.1rem">${intime?'Ihr seid rechtzeitig aus dem Term-Labor entkommen!':'Ihr seid entkommen, wenn auch knapp nach Ablauf der Zeit!'}</p>
+    <div class="word">${[...WORD].map(c=>`<span class="got">${c}</span>`).join("")}</div>
+    <div class="stats"><div><b>${fmt(ms)}</b>Zeit</div><div><b>${S.hints}</b>Tipps</div><div><b>${S.fails}</b>Fehlversuche</div></div>
+    <div class="heft">👩‍🏫 <b>Zeigt diesen Bildschirm eurer Lehrkraft</b> und nennt das Lösungswort.<br>
+    Wo hattet ihr Fehlversuche? Sucht euch diese Aufgaben im Heft noch einmal heraus und schreibt den richtigen Rechenweg mit einer anderen Farbe darunter.</div>
+  </div>`));
+  teacherReset(m.querySelector('.big'));
+}
+
+function renderLocked(m){
+  const n=solvedRooms(), letters=LETTERS.slice(0,n).flat();
+  m.appendChild(el(`<div class="open">
+    <div class="big">⏰🔒</div>
+    <h1 style="margin:4px 0">Die Zeit ist abgelaufen!</h1>
+    <p style="font-size:1.1rem">Professorin Klammer hat das Labor <b>für immer verschlossen</b>, ${S.team}. Ihr habt es leider nicht rechtzeitig hinausgeschafft.</p>
+    <div class="stats"><div><b>${n} / ${ROOMS.length}</b>Räume geknackt</div><div><b>${S.hints}</b>Tipps</div><div><b>${S.fails}</b>Fehlversuche</div></div>
+    ${letters.length?`<p style="margin:10px 0 2px;font-weight:700">🎄 Eure gesammelten Buchstaben:</p><div class="word">${letters.map(c=>`<span class="got">${c}</span>`).join("")}</div>`:''}
+    <div class="heft">👩‍🏫 <b>Zeigt diesen Bildschirm eurer Lehrkraft.</b><br>
+    Schreibt im Heft auf, in welchem Raum ihr steckengeblieben seid, und rechnet die Aufgaben dort zu Hause noch einmal in Ruhe.</div>
+  </div>`));
+  teacherReset(m.querySelector('.big'));
+}
+
+/* Versteckter Reset für die Lehrkraft: 5× schnell auf das große Symbol tippen, dann PIN 2512 */
+const RESET_PIN="2512";
+function teacherReset(icon){
+  if(!icon)return;let n=0,tm=null;
+  icon.style.userSelect="none";
+  icon.addEventListener('pointerup',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);
+    if(n>=5){n=0;const box=el(`<div style="margin-top:14px"><input class="text" id="pin" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="PIN" style="width:140px;text-align:center"> <button class="ghost" id="pinok" style="margin:0 0 0 6px">Zurücksetzen</button></div>`);
+      if(!document.getElementById('pin')){icon.parentNode.appendChild(box);
+        const go=()=>{if(document.getElementById('pin').value.trim()===RESET_PIN){S=fresh();save();render();window.scrollTo(0,0)}else{document.getElementById('pin').value=""}};
+        document.getElementById('pinok').onclick=go;document.getElementById('pin').addEventListener('keydown',e=>{if(e.key==="Enter")go()});document.getElementById('pin').focus()}}
+  });
+}
+
+function boom(p){try{confetti({particleCount:Math.round(160*p),spread:80,origin:{y:.6}})}catch(e){}}
+
+/* ===================== Lehrer-Shortcut ===================== */
+document.addEventListener('keydown',e=>{
+  if(e.key==="Enter"&&e.shiftKey&&(e.ctrlKey||e.metaKey)){
+    e.preventDefault();e.stopPropagation();
+    if(!S.started){startGame();return}
+    if(S.end||S.locked)return;
+    if(S.sort){const used=[];[...WORD].forEach(c=>used.push(POOL.findIndex((p,i)=>p===c&&!used.includes(i))));S.arr=used;checkWord();return}
+    if(S.opened){next();return}
+    const r=ROOMS[S.room],st=S.rs[S.room];
+    if(r.type==="mc"){r.tasks.forEach((t,i)=>{st.sel[i]=t.ans})}
+    if(r.type==="errors"){st.sel=r.lines.map(l=>!l.ok);syncErrors(r,st)}
+    if(r.type==="match"){r.tasks.forEach((t,i)=>{st.sel[i]=t.ans})}
+    st.slots=r.code.slice();tryOpen();
+  }
+},true);
+
+checkTimeout();
+render();
+</script>
+</body>
+</html>
